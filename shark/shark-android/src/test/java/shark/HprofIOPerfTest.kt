@@ -172,10 +172,10 @@ class HprofIOPerfTest {
     val metrics = trackAnalyzeRandomAccessMetrics(hprofFile)
 
     assertThat(metrics.withoutRetainedSize.toString()).isEqualTo(
-      "reads=19705 medianBytes=40.0 totalBytes=1021057 distinctPages=447 pageReads=19941"
+      "reads=19710 medianBytes=40.0 totalBytes=1021357 distinctPages=447 pageReads=19946"
     )
     assertThat(metrics.withRetainedSize.toString()).isEqualTo(
-      "reads=20973 medianBytes=40.0 totalBytes=1078321 distinctPages=455 pageReads=21223"
+      "reads=20978 medianBytes=40.0 totalBytes=1078621 distinctPages=455 pageReads=21228"
     )
   }
 
@@ -185,10 +185,10 @@ class HprofIOPerfTest {
     val metrics = trackAnalyzeRandomAccessMetrics(hprofFile)
 
     assertThat(metrics.withoutRetainedSize.toString()).isEqualTo(
-      "reads=17403 medianBytes=40.0 totalBytes=1953772 distinctPages=696 pageReads=17881"
+      "reads=17408 medianBytes=40.0 totalBytes=1954072 distinctPages=696 pageReads=17886"
     )
     assertThat(metrics.withRetainedSize.toString()).isEqualTo(
-      "reads=17408 medianBytes=40.0 totalBytes=1953952 distinctPages=696 pageReads=17886"
+      "reads=17413 medianBytes=40.0 totalBytes=1954252 distinctPages=696 pageReads=17891"
     )
   }
 
@@ -198,10 +198,10 @@ class HprofIOPerfTest {
     val metrics = trackAnalyzeRandomAccessMetrics(hprofFile)
 
     assertThat(metrics.withoutRetainedSize.toString()).isEqualTo(
-      "reads=11786 medianBytes=32.0 totalBytes=554366 distinctPages=510 pageReads=11922"
+      "reads=11789 medianBytes=32.0 totalBytes=554450 distinctPages=510 pageReads=11925"
     )
     assertThat(metrics.withRetainedSize.toString()).isEqualTo(
-      "reads=11788 medianBytes=32.0 totalBytes=554430 distinctPages=510 pageReads=11924"
+      "reads=11791 medianBytes=32.0 totalBytes=554514 distinctPages=510 pageReads=11927"
     )
   }
 

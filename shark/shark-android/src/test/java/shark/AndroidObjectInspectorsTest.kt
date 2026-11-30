@@ -168,6 +168,22 @@ class AndroidObjectInspectorsTest {
     }
   }
 
+  @Test fun `APPLICATION_PACKAGE_MANAGER is leaking when its context belongs to a destroyed activity`() {
+    val packageManager = analyzeApplicationPackageManager(activityDestroyed = true)
+
+    assertThat(packageManager.verdict).isEqualTo(STUCK)
+    assertThat(packageManager.verdictReason).isEqualTo(
+      "ApplicationPackageManager.mContext.mOuterContext is an instance of " +
+        "android.app.Activity with Activity.mDestroyed true"
+    )
+  }
+
+  @Test fun `APPLICATION_PACKAGE_MANAGER is not leaking when its context belongs to a live activity`() {
+    val packageManager = analyzeApplicationPackageManager(activityDestroyed = false)
+
+    assertThat(packageManager.verdict).isEqualTo(EXPECTED)
+  }
+
   /** Every ObjectAnimator of [hprofName], analyzed as if each was a leaking object. */
   private fun analyzeObjectAnimators(hprofName: String): List<LeakTraceObject> {
     val analysis = HeapAnalyzer(OnAnalysisProgressListener.NO_OP).analyze(
@@ -273,6 +289,50 @@ class AndroidObjectInspectorsTest {
       .leakTraces.single()
       .referencePath
       .single { it.owningClassSimpleName == "LifecycleRegistry" }
+      .originObject
+  }
+
+  /**
+   * Returns the `ApplicationPackageManager` node of a leak trace where a package manager whose
+   * `ContextImpl` has an activity as its outer context leads to that activity, which is watched.
+   */
+  private fun analyzeApplicationPackageManager(activityDestroyed: Boolean): LeakTraceObject {
+    val heapDump = dump {
+      val activity = "android.app.Activity" watchedInstance {
+        field["mDestroyed"] = BooleanHolder(activityDestroyed)
+      }
+      val contextImpl = "android.app.ContextImpl" instance {
+        field["mOuterContext"] = activity
+      }
+      val packageManager = "android.app.ApplicationPackageManager" instance {
+        field["mContext"] = contextImpl
+      }
+      "com.example.Holder" clazz {
+        staticField["packageManager"] = packageManager
+      }
+    }
+
+    val heapAnalyzer = HeapAnalyzer(OnAnalysisProgressListener.NO_OP)
+
+    val analysis = heapDump.openHeapGraph().use { graph ->
+      heapAnalyzer.analyze(
+        heapDumpFile = File("/no/file"),
+        graph = graph,
+        leakingObjectFinder = KeyedWeakReferenceFinder,
+        referenceMatchers = JdkReferenceMatchers.defaults,
+        computeRetainedHeapSize = false,
+        objectInspectors = listOf(
+          ObjectInspectors.KEYED_WEAK_REFERENCE,
+          AndroidObjectInspectors.APPLICATION_PACKAGE_MANAGER
+        ),
+        metadataExtractor = MetadataExtractor.NO_OP
+      )
+    } as HeapAnalysisSuccess
+
+    return analysis.applicationLeaks.single()
+      .leakTraces.single()
+      .referencePath
+      .single { it.owningClassSimpleName == "ApplicationPackageManager" }
       .originObject
   }
 
