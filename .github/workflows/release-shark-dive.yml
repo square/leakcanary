@@ -29,7 +29,7 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
       - name: Check the tag against SHARK_DIVE_VERSION
         id: version
         run: |
@@ -65,12 +65,12 @@ jobs:
       # what makes signing from a public repository safe: there is no key here to leak.
       id-token: write
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v5
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-java@v5.7.0
         with:
           java-version: 17
           distribution: 'zulu'
-      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
+      - uses: gradle/actions/setup-gradle@v5.0.2
         with:
           # An Actions cache is writable from any branch of the repository and restorable by a tag build,
           # so on a workflow whose output people download — and, on macOS, download signed as Block — a
@@ -101,7 +101,7 @@ jobs:
       # DMG container itself is not signed. Gatekeeper checks the app, which is what has to pass.
       - name: Codesign and notarize
         id: codesign
-        uses: block/apple-codesign-action@679535d1ab7c5a7c18e6f9afcba3464512cc3dde # v1.1.0
+        uses: block/apple-codesign-action@v1.1.0
         with:
           osx-codesign-role: ${{ secrets.OSX_CODESIGN_ROLE }}
           codesign-s3-bucket: ${{ secrets.CODESIGN_S3_BUCKET }}
@@ -149,7 +149,7 @@ jobs:
           mv "$SIGNED_DMG" "$named"
           echo "path=$named" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: shark-dive-macos-${{ matrix.arch }}
           path: ${{ steps.named.outputs.path }}
@@ -180,12 +180,12 @@ jobs:
             extension: deb
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v5
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-java@v5.7.0
         with:
           java-version: 17
           distribution: 'zulu'
-      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
+      - uses: gradle/actions/setup-gradle@v5.0.2
         with:
           # An Actions cache is writable from any branch of the repository and restorable by a tag build,
           # so on a workflow whose output people download — and, on macOS, download signed as Block — a
@@ -209,7 +209,7 @@ jobs:
           mv "$built" "$named"
           echo "path=$named" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: shark-dive-${{ matrix.artifact }}
           path: ${{ steps.named.outputs.path }}
@@ -221,8 +221,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v7
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/download-artifact@v7.0.0
         with:
           path: artifacts
           merge-multiple: true
