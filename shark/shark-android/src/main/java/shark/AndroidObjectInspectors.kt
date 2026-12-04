@@ -329,17 +329,20 @@ enum class AndroidObjectInspectors : ObjectInspector {
   APPLICATION_PACKAGE_MANAGER {
     override val leakingObjectFilter = { heapObject: HeapObject ->
       heapObject is HeapInstance &&
-        heapObject instanceOf "android.app.ApplicationContextManager" &&
-        heapObject["android.app.ApplicationContextManager", "mContext"]!!
+        heapObject instanceOf "android.app.ApplicationPackageManager" &&
+        heapObject["android.app.ApplicationPackageManager", "mContext"]!!
           .valueAsInstance!!.outerContextIsLeaking()
     }
 
     override fun inspect(reporter: ObjectReporter) {
-      reporter.whenInstanceOf("android.app.ApplicationContextManager") { instance ->
-        val outerContext = instance["android.app.ApplicationContextManager", "mContext"]!!
-          .valueAsInstance!!["android.app.ContextImpl", "mOuterContext"]!!
+      reporter.whenInstanceOf("android.app.ApplicationPackageManager") { instance ->
+        val contextImpl = instance["android.app.ApplicationPackageManager", "mContext"]!!
           .valueAsInstance!!
-        inspectContextImplOuterContext(outerContext, instance, "ApplicationContextManager.mContext")
+        val outerContext = contextImpl["android.app.ContextImpl", "mOuterContext"]!!
+          .valueAsInstance!!
+        inspectContextImplOuterContext(
+          outerContext, contextImpl, "ApplicationPackageManager.mContext"
+        )
       }
     }
   },
