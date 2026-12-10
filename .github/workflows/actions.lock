@@ -23,6 +23,9 @@ workflows:
         - 'gradle/actions@v5.0.2'
     '.github/workflows/stale.yaml':
         - 'actions/stale@v11.0.0'
+    '.github/workflows/verify-actions-lock.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'github/gh-actions-lock@verify/v0.5.1'
 dependencies:
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
@@ -61,6 +64,11 @@ dependencies:
         repo_id: 1185642659
         uses:
             - 'aws-actions/configure-aws-credentials@v6'
+    'github/gh-actions-lock@verify/v0.5.1':
+        ref: 'verify/v0.5.1'
+        commit: 'sha1-5fa07d19c267d19e29f4341f10fdf7f516375038'
+        owner_id: 9919
+        repo_id: 1217640442
     'gradle/actions@v5.0.2':
         ref: 'v5.0.2'
         commit: 'sha1-0723195856401067f7a2779048b490ace7a47d7c'
