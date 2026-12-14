@@ -579,51 +579,10 @@ enum class AndroidLeakFixes {
       })
     }
 
-    private fun Window.onDecorViewReady(callback: () -> Unit) {
-      if (peekDecorView() == null) {
-        onContentChanged {
-          callback()
-          return@onContentChanged false
-        }
-      } else {
-        callback()
-      }
-    }
-
-    private fun Window.onContentChanged(block: () -> Boolean) {
-      val callback = wrapCallback()
-      callback.onContentChangedCallbacks += block
-    }
-
-    private fun Window.wrapCallback(): WindowDelegateCallback {
-      val currentCallback = callback
-      return if (currentCallback is WindowDelegateCallback) {
-        currentCallback
-      } else {
-        val newCallback = WindowDelegateCallback(currentCallback)
-        callback = newCallback
-        newCallback
-      }
-    }
-
     /**
      * What the DecorContext of an activity's DecorView takes for that activity, see
      * [DECOR_CONTEXT].
      */
     private class DecorActivityContext(activity: Activity) : ContextWrapper(activity)
-
-    private class WindowDelegateCallback constructor(
-      private val delegate: Window.Callback
-    ) : FixedWindowCallback(delegate) {
-
-      val onContentChangedCallbacks = mutableListOf<() -> Boolean>()
-
-      override fun onContentChanged() {
-        onContentChangedCallbacks.removeAll { callback ->
-          !callback()
-        }
-        delegate.onContentChanged()
-      }
-    }
   }
 }
