@@ -48,9 +48,10 @@ means updating the ABI dump and nothing else. If you do run `siteDokka`, don't e
 fix the KDoc in the source.
 
 Instrumentation tests need a device or emulator and only cover `leakcanary-android`,
-`leakcanary-android-core`, `leakcanary-android-instrumentation` and `leakcanary-android-test`. CI
-runs them on one emulator per major Android release, from the minSdk to the newest API level with a
-system image, so a change that only works on some API levels will fail there rather than locally.
+`leakcanary-android-core`, `leakcanary-android-instrumentation`, `leakcanary-android-koom` and
+`leakcanary-android-test`. CI runs them on one emulator per major Android release, from the minSdk
+to the newest API level with a system image, so a change that only works on some API levels will
+fail there rather than locally.
 
 ## Things that will bite you
 

@@ -33,6 +33,8 @@ hilt = "2.60.1"
 # to build the very providers a generated Metro graph builds — see DependencyInjectionOwnerTest.
 metro = "1.4.0"
 sqldelight = "2.3.2"
+# KOOM's fork heap dump, which leakcanary-android-koom ships.
+koom = "2.2.3"
 androidMinSdk = "24"
 androidCompileSdk = "36"
 
@@ -114,6 +116,13 @@ clikt = { module = "com.github.ajalt:clikt", version = "2.8.0" }
 neo4j = { module = "org.neo4j:neo4j", version = "4.4.48" }
 curtains = { module = "com.squareup.curtains:curtains", version = "1.2.5" }
 jline = { module = "jline:jline", version = "2.14.6" }
+# The -static variants link libc++ into KOOM's native libraries instead of shipping
+# libc++_shared.so, which would clash with an app's own copy. leakcanary-android-koom declares them
+# non-transitive: KOOM's POMs bring gson, appcompat, constraintlayout, material and Kotlin 1.3,
+# none of which the fork dump uses.
+koom-androidBase = { module = "com.kuaishou.koom:kwai-android-base-static", version.ref = "koom" }
+koom-fastDump = { module = "com.kuaishou.koom:koom-fast-dump-static", version.ref = "koom" }
+koom-monitorBase = { module = "com.kuaishou.koom:koom-monitor-base-static", version.ref = "koom" }
 junit = { module = "junit:junit", version = "4.13.2" }
 kotlinStatistics = { module = "org.nield:kotlin-statistics", version = "1.2.1" }
 mockito = { module = "org.mockito:mockito-core", version = "5.23.0" }

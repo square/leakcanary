@@ -337,6 +337,34 @@ class DebugExampleApplication : ExampleApplication() {
 }
 ```
 
+## Dumping the heap without freezing the app
+
+By default LeakCanary dumps the heap with `Debug.dumpHprofData()`. It suspends every thread of the app until the heap dump is written, and on a large heap that takes seconds. Adding the `leakcanary-android-koom` dependency makes LeakCanary dump the heap from a fork of the app process instead, with [KOOM](https://github.com/KwaiAppTeam/KOOM)'s fast dump:
+
+```groovy
+dependencies {
+  debugImplementation 'com.squareup.leakcanary:leakcanary-android:${version}'
+  debugImplementation 'com.squareup.leakcanary:leakcanary-android-koom:${version}'
+}
+```
+
+The app is only suspended for as long as `fork()` takes, then resumes while the child process writes the heap dump from its copy-on-write snapshot of the heap. Nothing else needs to change: [LeakCanary.Config.heapDumper](/leakcanary/api/leakcanary-android-core/leakcanary-android-core/leakcanary/-leak-canary/-config/heap-dumper/) defaults to the fork dumper when the dependency is there.
+
+What it costs:
+
+* Memory: the worst case is another Java heap's worth. Every page the app writes to while the child dumps gets copied.
+* KOOM calls private ART functions. When a fork dump fails, LeakCanary deletes what it left behind and dumps with `Debug.dumpHprofData()` instead, and it uses `Debug.dumpHprofData()` directly on Android versions newer than KOOM knows.
+* APK size: KOOM's native libraries take 1.4 MB for `arm64-v8a`, uncompressed.
+
+[KoomForkHeapDumper](/leakcanary/api/leakcanary-android-koom/leakcanary-android-koom/leakcanary/-koom-fork-heap-dumper/) works without the rest of LeakCanary too. It's a `HeapDumper` you can call yourself, for example to dump the heap when the app runs out of memory:
+
+```kotlin
+val heapDumper = KoomForkHeapDumper(application) { failure ->
+  Log.w("OOM", "Fork heap dump failed, dumping with Debug.dumpHprofData", failure)
+}
+heapDumper.dumpHeap(File(application.filesDir, "oom.hprof"))
+```
+
 ## Setting up LeakCanary for different product flavors
 
 You can setup LeakCanary to run in a specific product flavors of your app. For example, create:
