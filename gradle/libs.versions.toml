@@ -33,7 +33,10 @@ hilt = "2.60.1"
 # to build the very providers a generated Metro graph builds — see DependencyInjectionOwnerTest.
 metro = "1.4.0"
 sqldelight = "2.3.2"
-# KOOM's fork heap dump, which leakcanary-android-koom ships.
+# KOOM's fork heap dump, which leakcanary-android-koom ships. Don't bump without running
+# leakcanary/leakcanary-android-koom/koom-verify/verify-koom-fast-dump.sh, which rebuilds KOOM from
+# source and writes leakcanary/leakcanary-android-koom/koom-verification.properties. The build
+# fails until the two agree.
 koom = "2.2.3"
 androidMinSdk = "24"
 androidCompileSdk = "36"

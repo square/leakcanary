@@ -28,6 +28,10 @@ jobs:
       - name: Build project
         run: ./gradlew build --stacktrace
 
+  # Rebuilds KOOM from source, see koom-verify.yml. Runs alongside the emulators.
+  koom-verify:
+    uses: $/.github/workflows/koom-verify.yml
+
   instrumentation-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -124,7 +128,7 @@ jobs:
 
   snapshot-deployment:
     if: github.repository == 'square/leakcanary' && github.event_name == 'push'
-    needs: [ checks ]
+    needs: [ checks, koom-verify ]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1

@@ -1,0 +1,46 @@
+name: Verify KOOM
+
+# Rebuilds KOOM, which leakcanary-android-koom ships, from source and fails unless the Maven Central
+# artifacts are byte for byte that rebuild and koom-verification.properties pins them. Too slow and
+# too demanding for `build`, which only checks the pins: see
+# leakcanary/leakcanary-android-koom/koom-verify/README.md. main.yml runs it on every pull request,
+# and the snapshot and release publishing jobs need it to pass.
+#
+# On macOS: KOOM's binaries were published from a Mac, and the NDK's macOS clang names itself
+# differently in the .comment section of every native library. A Linux rebuild matches Maven
+# Central in every other section, but not byte for byte.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  koom-verify:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+      # KOOM's Gradle build runs on JDK 11, LeakCanary's on JDK 17.
+      - uses: actions/setup-java@v5.7.0
+        id: java11
+        with:
+          java-version: 11
+          distribution: 'zulu'
+      - uses: actions/setup-java@v5.7.0
+        with:
+          java-version: 17
+          distribution: 'zulu'
+      - uses: gradle/actions/setup-gradle@v5.0.2
+      - name: Test the KOOM verification scripts
+        working-directory: leakcanary/leakcanary-android-koom/koom-verify
+        run: |
+          python3 -I -m unittest discover -s tests -v
+          ./tests/test_scripts.sh
+      # The NDK the published KOOM binaries were built with, and the CMake KOOM's build asks for.
+      - name: Install the KOOM toolchain
+        run: (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.2.13676358" "cmake;3.18.1" > /dev/null
+      - name: Rebuild KOOM from source and compare with Maven Central
+        run: ./gradlew :leakcanary:leakcanary-android-koom:verifyKoomSource --stacktrace
+        env:
+          KOOM_JAVA_HOME: ${{ steps.java11.outputs.path }}

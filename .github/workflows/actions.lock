@@ -3,6 +3,10 @@
 # Docs: https://gh.io/actions-lockfile
 version: 'v0.0.3'
 workflows:
+    '.github/workflows/koom-verify.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'actions/setup-java@v5.7.0'
+        - 'gradle/actions@v5.0.2'
     '.github/workflows/main.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-java@v5.7.0'

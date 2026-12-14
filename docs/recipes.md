@@ -356,6 +356,8 @@ What it costs:
 * KOOM calls private ART functions. When a fork dump fails, LeakCanary deletes what it left behind and dumps with `Debug.dumpHprofData()` instead, and it uses `Debug.dumpHprofData()` directly on Android versions newer than KOOM knows.
 * APK size: KOOM's native libraries take 1.4 MB for `arm64-v8a`, uncompressed.
 
+The KOOM binaries LeakCanary depends on are the ones on Maven Central, and LeakCanary's build checks that they are byte for byte what KOOM's source builds into, apart from the build ID note of the native libraries. Nothing reads that note at runtime.
+
 [KoomForkHeapDumper](/leakcanary/api/leakcanary-android-koom/leakcanary-android-koom/leakcanary/-koom-fork-heap-dumper/) works without the rest of LeakCanary too. It's a `HeapDumper` you can call yourself, for example to dump the heap when the app runs out of memory:
 
 ```kotlin

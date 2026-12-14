@@ -32,6 +32,9 @@ import shark.SharkLog
  *   is a Mainline module that Google Play can update separately from the OS. KOOM doesn't account
  *   for that. A missing symbol makes the dump fail, and this then falls back, but an update that
  *   keeps the symbols and changes what they expect hasn't been tested.
+ * - KOOM's native code runs in the app's process. LeakCanary's build checks that the KOOM
+ *   artifacts on Maven Central are byte for byte what KOOM's source builds into, see
+ *   `koom-verify/README.md` in the `leakcanary-android-koom` module.
  *
  * KOOM keeps its configuration in a process wide singleton, [MonitorManager]. When the app has
  * already configured it to use KOOM's own monitors, that configuration is kept as is, and a KOOM
