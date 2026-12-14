@@ -2,6 +2,7 @@ package leakcanary
 
 import android.content.Intent
 import leakcanary.LeakCanary.config
+import leakcanary.internal.DefaultHeapDumper
 import leakcanary.internal.HeapDumpControl
 import leakcanary.internal.InternalLeakCanary
 import leakcanary.internal.InternalLeakCanary.FormFactor.TV
@@ -161,8 +162,12 @@ object LeakCanary {
     /**
      * Dumps the Java heap. You may replace this with your own implementation if you wish to
      * change the core heap dumping implementation.
+     *
+     * Defaults to [AndroidDebugHeapDumper]. When the app depends on the `leakcanary-android-koom`
+     * artifact, defaults to its `KoomForkHeapDumper` instead. That one dumps the heap from a fork
+     * of the process, and the app doesn't freeze while the heap dump is written.
      */
-    val heapDumper: HeapDumper = AndroidDebugHeapDumper,
+    val heapDumper: HeapDumper = DefaultHeapDumper.create(),
 
     /**
      * Listeners for LeakCanary events. See [EventListener.Event] for the list of events and

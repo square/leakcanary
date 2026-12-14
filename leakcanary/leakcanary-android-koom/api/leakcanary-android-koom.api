@@ -1,0 +1,11 @@
+public final class leakcanary/KoomForkHeapDumper : leakcanary/HeapDumper {
+	public fun <init> (Landroid/app/Application;)V
+	public fun <init> (Landroid/app/Application;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Landroid/app/Application;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun dumpHeap (Ljava/io/File;)V
+}
+
+public final class leakcanary/KoomForkHeapDumperKt {
+	public static final fun forAndroidFromFork (Lleakcanary/HeapDumper$Companion;Landroid/app/Application;)Lleakcanary/KoomForkHeapDumper;
+}
+
