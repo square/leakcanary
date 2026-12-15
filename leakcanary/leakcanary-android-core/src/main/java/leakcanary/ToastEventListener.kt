@@ -52,11 +52,24 @@ object ToastEventListener : EventListener {
         R.dimen.leak_canary_toast_icon_size
       )
       toast.setGravity(Gravity.CENTER_VERTICAL, 0, -iconSize)
-      toast.duration = Toast.LENGTH_LONG
+      toast.duration = Toast.LENGTH_SHORT
       // Need an activity context because StrictMode added new stupid checks:
       // https://github.com/square/leakcanary/issues/2153
       val inflater = LayoutInflater.from(resumedActivity)
-      toast.view = inflater.inflate(R.layout.leak_canary_heap_dump_toast, null)
+      toast.view = inflater.inflate(R.layout.leak_canary_heap_dump_toast, null).apply {
+        // The toast hides itself after LENGTH_SHORT, which can come before the heap is dumped.
+        // RootViewWatcher then expects the detached toast view to be garbage collected, so holding
+        // on to the toast until HeapDump makes the heap dump report it as a leak.
+        addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+          override fun onViewAttachedToWindow(view: View) = Unit
+
+          override fun onViewDetachedFromWindow(view: View) {
+            if (toastCurrentlyShown === toast) {
+              toastCurrentlyShown = null
+            }
+          }
+        })
+      }
       toast.show()
       toastCurrentlyShown = toast
 
