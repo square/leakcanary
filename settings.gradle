@@ -1,6 +1,7 @@
 include ':leakcanary:leakcanary-android'
 include ':leakcanary:leakcanary-android-core'
 include ':leakcanary:leakcanary-android-instrumentation'
+include ':leakcanary:leakcanary-android-koom'
 include ':leakcanary:leakcanary-android-process'
 include ':leakcanary:leakcanary-android-release'
 include ':leakcanary:leakcanary-android-startup'

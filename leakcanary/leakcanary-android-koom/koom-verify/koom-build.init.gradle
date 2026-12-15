@@ -1,0 +1,27 @@
+// Init script for the KOOM rebuild, applied by build-isolated.sh. Its inputs come from the
+// environment, never as Groovy source.
+//
+// The only change to the build: map our checkout path to the publisher's, so that __FILE__ expands to
+// the same string. It doesn't touch code generation.
+def upstreamRoot = System.getenv('KOOM_UPSTREAM_ROOT')
+def prefixMaps = [System.getenv('KOOM_SRC'), System.getenv('KOOM_SRC_LOGICAL')].collect {
+  "-ffile-prefix-map=$it=$upstreamRoot".toString()
+}
+// KOOM's build resolves from mavenLocal() before Maven Central. The script points it at an empty
+// directory, and the build stops if any project still sees another one.
+def mavenLocal = new File(System.getenv('KOOM_M2')).toURI()
+allprojects {
+  afterEvaluate {
+    (repositories + buildscript.repositories).findAll { it.name == 'MavenLocal' }.each {
+      if (it.url != mavenLocal) {
+        throw new GradleException("${project.path} resolves from Maven local at ${it.url}, not $mavenLocal")
+      }
+    }
+  }
+  plugins.withId('com.android.library') {
+    android.defaultConfig.externalNativeBuild.cmake {
+      cppFlags(*prefixMaps)
+      cFlags(*prefixMaps)
+    }
+  }
+}

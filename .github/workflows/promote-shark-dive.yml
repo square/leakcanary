@@ -32,7 +32,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
 
       # A release nobody can download is not one to point at, so this is checked before the tag moves.
       - name: Check that the release exists and has its macOS builds
