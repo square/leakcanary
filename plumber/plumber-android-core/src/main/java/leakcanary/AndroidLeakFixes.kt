@@ -6,7 +6,6 @@ import android.app.Application
 import android.content.Context
 import android.content.Context.INPUT_METHOD_SERVICE
 import android.content.ContextWrapper
-import android.os.Build.MANUFACTURER
 import android.os.Build.VERSION.SDK_INT
 import android.os.Bundle
 import android.os.Handler
@@ -18,7 +17,6 @@ import android.view.View.OnAttachStateChangeListener
 import android.view.Window
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inputmethod.InputMethodManager
-import android.widget.TextView
 import com.squareup.leakcanary.plumber.core.R
 import curtains.Curtains
 import curtains.OnRootViewAddedListener
@@ -193,100 +191,11 @@ enum class AndroidLeakFixes {
 
       val starvePool = object : Runnable {
         override fun run() {
-          val maxPoolSize = 50
-          for (i in 0 until maxPoolSize) {
-            AccessibilityNodeInfo.obtain()
-          }
+          starveAccessibilityNodeInfoPool()
           backgroundHandler.postDelayed(this, 5000)
         }
       }
       backgroundHandler.postDelayed(starvePool, 5000)
-    }
-  },
-
-  /**
-   * ClipboardUIManager is a static singleton that leaks an activity context.
-   * This fix makes sure the manager is called with an application context.
-   */
-  SAMSUNG_CLIPBOARD_MANAGER {
-    override fun apply(application: Application) {
-      if (MANUFACTURER != SAMSUNG || SDK_INT !in 19..21) {
-        return
-      }
-
-      try {
-        val managerClass = Class.forName("android.sec.clipboard.ClipboardUIManager")
-        val instanceMethod = managerClass.getDeclaredMethod("getInstance", Context::class.java)
-        instanceMethod.isAccessible = true
-        instanceMethod.invoke(null, application)
-      } catch (ignored: Exception) {
-        SharkLog.d(ignored) { "Could not fix the $name leak" }
-      }
-    }
-  },
-
-  /**
-   * A static helper for EditText bubble popups leaks a reference to the latest focused view.
-   *
-   * This fix clears it when the activity is destroyed.
-   */
-  BUBBLE_POPUP {
-    override fun apply(application: Application) {
-      if (MANUFACTURER != LG || SDK_INT !in 19..21) {
-        return
-      }
-
-      backgroundHandler.post {
-        val helperField: Field
-        try {
-          val helperClass = Class.forName("android.widget.BubblePopupHelper")
-          helperField = helperClass.getDeclaredField("sHelper")
-          helperField.isAccessible = true
-        } catch (ignored: Exception) {
-          SharkLog.d(ignored) { "Could not fix the $name leak" }
-          return@post
-        }
-
-        application.onActivityDestroyed {
-          try {
-            helperField.set(null, null)
-          } catch (ignored: Exception) {
-            SharkLog.d(ignored) { "Could not fix the $name leak" }
-          }
-        }
-      }
-    }
-  },
-
-  /**
-   * mLastHoveredView is a static field in TextView that leaks the last hovered view.
-   *
-   * This fix clears it when the activity is destroyed.
-   */
-  LAST_HOVERED_VIEW {
-    override fun apply(application: Application) {
-      if (MANUFACTURER != SAMSUNG || SDK_INT !in 19..21) {
-        return
-      }
-
-      backgroundHandler.post {
-        val field: Field
-        try {
-          field = TextView::class.java.getDeclaredField("mLastHoveredView")
-          field.isAccessible = true
-        } catch (ignored: Exception) {
-          SharkLog.d(ignored) { "Could not fix the $name leak" }
-          return@post
-        }
-
-        application.onActivityDestroyed {
-          try {
-            field.set(null, null)
-          } catch (ignored: Exception) {
-            SharkLog.d(ignored) { "Could not fix the $name leak" }
-          }
-        }
-      }
     }
   },
 
@@ -302,7 +211,8 @@ enum class AndroidLeakFixes {
    *
    * This fix empties the pool on every activity destroy and every AndroidX fragment view destroy.
    * You can support other cases where views get detached by calling directly
-   * [ViewLocationHolderLeakFix.clearStaticPool].
+   * [ViewLocationHolderLeakFix.clearStaticPool], or [clearPools] to also clear the pool that
+   * [ACCESSIBILITY_NODE_INFO] fixes.
    */
   VIEW_LOCATION_HOLDER {
     override fun apply(application: Application) {
@@ -572,9 +482,6 @@ enum class AndroidLeakFixes {
 
   companion object {
 
-    private const val SAMSUNG = "samsung"
-    private const val LG = "LGE"
-
     // ViewRootImpl.MSG_WINDOW_FOCUS_CHANGED, 6 from Android 11 to Android 16.
     private const val VIEW_ROOT_IMPL_MSG_WINDOW_FOCUS_CHANGED = 6
 
@@ -590,6 +497,40 @@ enum class AndroidLeakFixes {
         } else {
           SharkLog.d { "${fix.name} leak fix already applied." }
         }
+      }
+    }
+
+    /**
+     * Clears the pools of recycled framework objects that keep a reference to the last view they
+     * were used for: ViewGroup.ViewLocationHolder.sPool on Android 9, see [VIEW_LOCATION_HOLDER],
+     * and the AccessibilityNodeInfo pool before Android 9, see [ACCESSIBILITY_NODE_INFO].
+     *
+     * Those fixes clear their pool on their own, but only when an activity is destroyed, a root
+     * view is removed or an AndroidX fragment view is destroyed for the first, and every 5 seconds
+     * for the second. A view detached any other way, e.g. by a navigation library that swaps views
+     * in an activity that stays resumed, stays in the pool until then, and a leak check that runs
+     * in between reports it as retained. Call this right before checking whether watched objects
+     * are retained, as `AndroidDetectLeaksInterceptor` does.
+     *
+     * This doesn't depend on [applyFixes] having been called. Must be called from the main thread.
+     */
+    fun clearPools(application: Application) {
+      checkMainThread()
+      ViewLocationHolderLeakFix.clearStaticPool(application)
+      if (SDK_INT < 28) {
+        starveAccessibilityNodeInfoPool()
+      }
+    }
+
+    /**
+     * Takes every AccessibilityNodeInfo out of its pool and drops them, so that the next ones are
+     * created rather than recycled.
+     */
+    private fun starveAccessibilityNodeInfoPool() {
+      // AccessibilityNodeInfo.MAX_POOL_SIZE
+      val maxPoolSize = 50
+      for (i in 0 until maxPoolSize) {
+        AccessibilityNodeInfo.obtain()
       }
     }
 
@@ -638,51 +579,10 @@ enum class AndroidLeakFixes {
       })
     }
 
-    private fun Window.onDecorViewReady(callback: () -> Unit) {
-      if (peekDecorView() == null) {
-        onContentChanged {
-          callback()
-          return@onContentChanged false
-        }
-      } else {
-        callback()
-      }
-    }
-
-    private fun Window.onContentChanged(block: () -> Boolean) {
-      val callback = wrapCallback()
-      callback.onContentChangedCallbacks += block
-    }
-
-    private fun Window.wrapCallback(): WindowDelegateCallback {
-      val currentCallback = callback
-      return if (currentCallback is WindowDelegateCallback) {
-        currentCallback
-      } else {
-        val newCallback = WindowDelegateCallback(currentCallback)
-        callback = newCallback
-        newCallback
-      }
-    }
-
     /**
      * What the DecorContext of an activity's DecorView takes for that activity, see
      * [DECOR_CONTEXT].
      */
     private class DecorActivityContext(activity: Activity) : ContextWrapper(activity)
-
-    private class WindowDelegateCallback constructor(
-      private val delegate: Window.Callback
-    ) : FixedWindowCallback(delegate) {
-
-      val onContentChangedCallbacks = mutableListOf<() -> Boolean>()
-
-      override fun onContentChanged() {
-        onContentChangedCallbacks.removeAll { callback ->
-          !callback()
-        }
-        delegate.onContentChanged()
-      }
-    }
   }
 }
