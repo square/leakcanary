@@ -11,6 +11,9 @@ dependencies {
   api(projects.objectWatcher.objectWatcherAndroidAndroidx)
   api(projects.leakcanary.leakcanaryAndroidUtils)
   implementation(libs.kotlin.stdlib)
+  // The default heap dumper, which dumps from a fork of the process instead of freezing the app.
+  // Runtime only, and loaded by name, so that apps can exclude the artifact. See DefaultHeapDumper.
+  runtimeOnly(projects.leakcanary.leakcanaryAndroidKoom)
 
   // Optional dependency
   compileOnly(libs.androidX.work.runtime)
@@ -30,6 +33,14 @@ dependencies {
 fun gitSha(): String {
   val process = ProcessBuilder("git", "rev-parse", "--short", "HEAD").start()
   return InputStreamReader(process.inputStream).readText().trim()
+}
+
+// This module's instrumentation tests run as an app that excluded leakcanary-android-koom would,
+// which proves LeakCanary works without it. leakcanary-android's instrumentation tests run with it.
+configurations.configureEach {
+  if (name.contains("AndroidTest")) {
+    exclude(group = "com.squareup.leakcanary", module = "leakcanary-android-koom")
+  }
 }
 
 android {

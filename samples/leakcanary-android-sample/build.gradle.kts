@@ -10,8 +10,6 @@ dependencies {
   // Uncomment to use the :leakcanary process. The setup is covered by
   // :samples:leakcanary-android-process-sample, which builds it on every CI run.
   // debugImplementation(projects.leakcanary.leakcanaryAndroidProcess)
-  // Uncomment to dump the heap from a fork of the process instead of freezing the app.
-  // debugImplementation(projects.leakcanary.leakcanaryAndroidKoom)
   releaseImplementation(projects.leakcanary.leakcanaryAndroidRelease)
   // Optional
   releaseImplementation(projects.objectWatcher.objectWatcherAndroid)

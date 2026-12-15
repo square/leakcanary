@@ -163,9 +163,23 @@ object LeakCanary {
      * Dumps the Java heap. You may replace this with your own implementation if you wish to
      * change the core heap dumping implementation.
      *
-     * Defaults to [AndroidDebugHeapDumper]. When the app depends on the `leakcanary-android-koom`
-     * artifact, defaults to its `KoomForkHeapDumper` instead. That one dumps the heap from a fork
-     * of the process, and the app doesn't freeze while the heap dump is written.
+     * Defaults to `KoomForkHeapDumper` from the `leakcanary-android-koom` artifact, which
+     * `leakcanary-android-core` depends on. It dumps the heap from a fork of the process, and the
+     * app doesn't freeze while the heap dump is written. When the app excludes that artifact,
+     * defaults to [AndroidDebugHeapDumper], which freezes the app.
+     *
+     * Excluding `leakcanary-android-koom` is the way back to [AndroidDebugHeapDumper]: it also
+     * brings back [ToastEventListener] in the default [eventListeners]. Setting this to
+     * [AndroidDebugHeapDumper] instead leaves [eventListeners] as they are:
+     *
+     * ```kotlin
+     * LeakCanary.config = LeakCanary.config.run {
+     *   copy(
+     *     heapDumper = AndroidDebugHeapDumper,
+     *     eventListeners = eventListeners + ToastEventListener
+     *   )
+     * }
+     * ```
      */
     val heapDumper: HeapDumper = DefaultHeapDumper.create(),
 
@@ -173,7 +187,12 @@ object LeakCanary {
      * Listeners for LeakCanary events. See [EventListener.Event] for the list of events and
      * which thread they're sent from. You most likely want to keep this list and add to it, or
      * remove a few entries but not all entries. Each listener is independent and provides
-     * additional behavior which you can disable by not excluding it:
+     * additional behavior which you can disable by not excluding it.
+     *
+     * [ToastEventListener] is only in the default list when the default [heapDumper] is
+     * [AndroidDebugHeapDumper]. Its toast explains why the app freezes, and the app doesn't freeze
+     * while `leakcanary-android-koom` dumps the heap from a fork of the process. When it is in the
+     * list, this removes it:
      *
      * ```kotlin
      * // No cute canary toast (very sad!)
@@ -186,9 +205,9 @@ object LeakCanary {
      * }
      * ```
      */
-    val eventListeners: List<EventListener> = listOf(
+    val eventListeners: List<EventListener> = listOfNotNull(
       LogcatEventListener,
-      ToastEventListener,
+      if (DefaultHeapDumper.dumpsFromFork) null else ToastEventListener,
       LazyForwardingEventListener {
         if (InternalLeakCanary.formFactor == TV) TvEventListener else NotificationEventListener
       },
