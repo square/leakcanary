@@ -47,10 +47,12 @@ D LeakCanary: Rescheduling check for retained objects in 2000ms because found
 
 ## 2. Dumping the heap
 
-When the count of retained objects reaches a threshold, LeakCanary dumps the Java heap into a `.hprof` file (a **heap dump**) stored onto the Android file system (see [Where does LeakCanary store heap dumps?](faq.md#where-does-leakcanary-store-heap-dumps)). Dumping the heap freezes the app for a short amount of time, during which LeakCanary displays the following toast:
+When the count of retained objects reaches a threshold, LeakCanary dumps the Java heap into a `.hprof` file (a **heap dump**) stored onto the Android file system (see [Where does LeakCanary store heap dumps?](faq.md#where-does-leakcanary-store-heap-dumps)). LeakCanary dumps the heap from a fork of the app process, so the app keeps running while the heap dump is written (see [Dumping the heap from a fork of the app process](recipes.md#dumping-the-heap-from-a-fork-of-the-app-process)).
+
+When LeakCanary dumps the heap with `Debug.dumpHprofData()` instead, the app freezes for a short amount of time, during which LeakCanary displays the following toast:
 
 ![toast](images/dumping-toast.png)
-**Figure 2.** LeakCanary shows a [toast](https://developer.android.com/guide/topics/ui/notifiers/toasts) while dumping the heap.
+**Figure 2.** LeakCanary shows a [toast](https://developer.android.com/guide/topics/ui/notifiers/toasts) while dumping the heap with `Debug.dumpHprofData()`.
 
 ## 3. Analyzing the heap
 

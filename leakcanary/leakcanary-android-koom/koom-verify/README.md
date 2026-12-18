@@ -1,9 +1,10 @@
 # koom-verify
 
 [KOOM](https://github.com/KwaiAppTeam/KOOM)'s fast dump writes heap dumps from a forked process, using
-native code that calls private ART functions. `leakcanary-android-koom` ships it, so that native code
-runs in the process of every app that adds the artifact, and the binaries on Maven Central have to be
-the source that was reviewed.
+native code that calls private ART functions. `leakcanary-android-koom` ships it, and
+`leakcanary-android-core` depends on it, so that native code runs in the process of every app with
+LeakCanary that doesn't exclude it, and the binaries on Maven Central have to be the source that was
+reviewed.
 
 `verify-koom-fast-dump.sh` checks that. It rebuilds a KOOM version from its git tag with the NDK the
 published binaries were built with, then compares every file in the Maven Central AARs with the

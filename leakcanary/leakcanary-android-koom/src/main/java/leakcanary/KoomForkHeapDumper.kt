@@ -20,9 +20,9 @@ import shark.SharkLog
  * https://github.com/KwaiAppTeam/KOOM/blob/v2.2.3/koom-fast-dump/src/main/cpp/hprof_dump_impl.cpp
  * The thread calling [dumpHeap] still waits for the child to exit.
  *
- * Adding `leakcanary-android-koom` to an app that has LeakCanary makes this the default
- * [LeakCanary.Config.heapDumper], with no other setup. It can also be used without LeakCanary's
- * analysis, by calling [dumpHeap] directly, for example to dump the heap from an
+ * `leakcanary-android-core` depends on `leakcanary-android-koom`, which makes this the default
+ * [LeakCanary.Config.heapDumper] unless the app excludes the artifact. It can also be used without
+ * LeakCanary's analysis, by calling [dumpHeap] directly, for example to dump the heap from an
  * [OutOfMemoryError] handler.
  *
  * What it costs:

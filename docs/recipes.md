@@ -337,18 +337,11 @@ class DebugExampleApplication : ExampleApplication() {
 }
 ```
 
-## Dumping the heap without freezing the app
+## Dumping the heap from a fork of the app process
 
-By default LeakCanary dumps the heap with `Debug.dumpHprofData()`. It suspends every thread of the app until the heap dump is written, and on a large heap that takes seconds. Adding the `leakcanary-android-koom` dependency makes LeakCanary dump the heap from a fork of the app process instead, with [KOOM](https://github.com/KwaiAppTeam/KOOM)'s fast dump:
+LeakCanary dumps the heap from a fork of the app process, with [KOOM](https://github.com/KwaiAppTeam/KOOM)'s fast dump. The app is only suspended for as long as `fork()` takes, then resumes while the child process writes the heap dump from its copy-on-write snapshot of the heap. `Debug.dumpHprofData()` would instead suspend every thread of the app until the heap dump is written, which takes seconds on a large heap. The app doesn't freeze, so LeakCanary doesn't show its *"Dumping heap"* toast either.
 
-```groovy
-dependencies {
-  debugImplementation 'com.squareup.leakcanary:leakcanary-android:${version}'
-  debugImplementation 'com.squareup.leakcanary:leakcanary-android-koom:${version}'
-}
-```
-
-The app is only suspended for as long as `fork()` takes, then resumes while the child process writes the heap dump from its copy-on-write snapshot of the heap. Nothing else needs to change: [LeakCanary.Config.heapDumper](/leakcanary/api/leakcanary-android-core/leakcanary-android-core/leakcanary/-leak-canary/-config/heap-dumper/) defaults to the fork dumper when the dependency is there.
+The fork dumper comes from the `leakcanary-android-koom` artifact, which `leakcanary-android-core` depends on, so every LeakCanary artifact that includes `leakcanary-android-core` brings it: `leakcanary-android`, `leakcanary-android-startup` and `leakcanary-android-instrumentation`. In UI tests, `DetectLeaksAfterTestSuccess` dumps the heap from a fork too.
 
 What it costs:
 
@@ -358,7 +351,26 @@ What it costs:
 
 The KOOM binaries LeakCanary depends on are the ones on Maven Central, and LeakCanary's build checks that they are byte for byte what KOOM's source builds into, apart from the build ID note of the native libraries. Nothing reads that note at runtime.
 
-[KoomForkHeapDumper](/leakcanary/api/leakcanary-android-koom/leakcanary-android-koom/leakcanary/-koom-fork-heap-dumper/) works without the rest of LeakCanary too. It's a `HeapDumper` you can call yourself, for example to dump the heap when the app runs out of memory:
+To dump the heap with `Debug.dumpHprofData()` instead, exclude `leakcanary-android-koom`. That also drops KOOM's native libraries from the APK, and brings the toast back. Exclude it from the configuration rather than from the `leakcanary-android` dependency: each LeakCanary artifact that includes `leakcanary-android-core` brings `leakcanary-android-koom` along, and an exclude on one dependency only cuts that one path.
+
+```groovy
+configurations.debugImplementation {
+  exclude group: 'com.squareup.leakcanary', module: 'leakcanary-android-koom'
+}
+```
+
+Or keep the dependency and change `LeakCanary.config`, adding the toast back yourself:
+
+```kotlin
+LeakCanary.config = LeakCanary.config.run {
+  copy(
+    heapDumper = AndroidDebugHeapDumper,
+    eventListeners = eventListeners + ToastEventListener
+  )
+}
+```
+
+[KoomForkHeapDumper](/leakcanary/api/leakcanary-android-koom/leakcanary-android-koom/leakcanary/-koom-fork-heap-dumper/) works without the rest of LeakCanary too. It's a `HeapDumper` you can call yourself, for example to dump the heap when the app runs out of memory. LeakCanary's artifacts don't expose it to your code, so add a `leakcanary-android-koom` dependency to the configuration that calls it:
 
 ```kotlin
 val heapDumper = KoomForkHeapDumper(application) { failure ->
