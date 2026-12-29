@@ -260,6 +260,22 @@ class HprofHeapGraphEdgeCasesTest {
       .hasMessageContaining("no class dump record")
   }
 
+  @Test
+  fun `findClassByName finds deobfuscated class name when proguard mapping is supplied`() {
+    val proguardMapping = ProguardMapping().create {
+      clazz("com.example.MyClass" to "a.b")
+    }
+    val bytes = dump {
+      instance(clazz("a.b"))
+    }
+
+    bytes.openHeapGraph(proguardMapping = proguardMapping).use { graph ->
+      val byScan = graph.classes.single { it.name == "com.example.MyClass" }
+      assertThat(graph.findClassByName("com.example.MyClass")?.objectId)
+        .isEqualTo(byScan.objectId)
+    }
+  }
+
   private fun HprofWriter.writeClass(
     classId: Long,
     classNameRecord: StringRecord,

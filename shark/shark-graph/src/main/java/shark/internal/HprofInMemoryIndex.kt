@@ -159,14 +159,40 @@ internal class HprofInMemoryIndex private constructor(
     // Note: this performs two linear scans over arrays
     val hprofStringId = hprofStringCache.entrySequence()
       .firstOrNull { it.second == internalClassName }
-      ?.first ?: return null
+      ?.first
 
+    val rawClassId = hprofStringId?.let { stringId ->
+      matchingClassId { classNameStringId -> classNameStringId == stringId }
+    }
+    if (rawClassId != null) return rawClassId
+
+    val mapping = proguardMapping ?: return null
+    val normalizedClassName = if (useForwardSlashClassPackageSeparator) {
+      className.replace('/', '.')
+    } else {
+      className
+    }
+    return matchingClassId { classNameStringId ->
+      val classNameString = hprofStringById(classNameStringId)
+      val deobfuscatedClassName = mapping.deobfuscateClassName(classNameString)
+      val normalizedDeobfuscatedClassName = if (useForwardSlashClassPackageSeparator) {
+        deobfuscatedClassName.replace('/', '.')
+      } else {
+        deobfuscatedClassName
+      }
+      normalizedDeobfuscatedClassName == normalizedClassName
+    }
+  }
+
+  private fun matchingClassId(
+    matches: (classNameStringId: Long) -> Boolean
+  ): Long? {
     val classNamesIterator = classNames.entrySequence().iterator()
 
     var firstNonStickyMatchingClass: Long? = null
-    while(classNamesIterator.hasNext()) {
+    while (classNamesIterator.hasNext()) {
       val (classId, classNameStringId) = classNamesIterator.next()
-      if (hprofStringId == classNameStringId) {
+      if (matches(classNameStringId)) {
         if (classId !in classIndex) {
           continue
         }
