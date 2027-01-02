@@ -11,6 +11,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
 import android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
 import android.content.pm.PackageManager.DONT_KILL_APP
+import android.content.pm.PackageManager.FEATURE_AUTOMOTIVE
 import android.content.res.Configuration
 import android.os.Handler
 import android.os.HandlerThread
@@ -25,9 +26,7 @@ import leakcanary.OnObjectRetainedListener
 import leakcanary.inProcess
 import leakcanary.internal.HeapDumpControl.ICanHazHeap.Nope
 import leakcanary.internal.HeapDumpControl.ICanHazHeap.Yup
-import leakcanary.internal.InternalLeakCanary.FormFactor.MOBILE
 import leakcanary.internal.InternalLeakCanary.FormFactor.TV
-import leakcanary.internal.InternalLeakCanary.FormFactor.WATCH
 import leakcanary.internal.friendly.mainHandler
 import leakcanary.internal.friendly.noOpDelegate
 import leakcanary.internal.tv.TvOnRetainInstanceListener
@@ -75,14 +74,29 @@ internal object InternalLeakCanary : (Application) -> Unit, OnObjectRetainedList
     MOBILE,
     TV,
     WATCH,
+    CAR,
+    ;
+
+    companion object {
+      /**
+       * [uiModeType] is [UiModeManager.getCurrentModeType]. A phone in car mode, for example when
+       * it's docked in a car, is in [Configuration.UI_MODE_TYPE_CAR] too, so an Android Automotive
+       * device is recognized by its [FEATURE_AUTOMOTIVE] system feature instead.
+       */
+      fun of(uiModeType: Int, hasAutomotiveFeature: Boolean): FormFactor = when {
+        hasAutomotiveFeature -> CAR
+        uiModeType == Configuration.UI_MODE_TYPE_TELEVISION -> TV
+        uiModeType == Configuration.UI_MODE_TYPE_WATCH -> WATCH
+        else -> MOBILE
+      }
+    }
   }
 
   val formFactor by lazy {
-    return@lazy when ((application.getSystemService(UI_MODE_SERVICE) as UiModeManager).currentModeType) {
-      Configuration.UI_MODE_TYPE_TELEVISION -> TV
-      Configuration.UI_MODE_TYPE_WATCH -> WATCH
-      else -> MOBILE
-    }
+    FormFactor.of(
+      uiModeType = (application.getSystemService(UI_MODE_SERVICE) as UiModeManager).currentModeType,
+      hasAutomotiveFeature = application.packageManager.hasSystemFeature(FEATURE_AUTOMOTIVE)
+    )
   }
 
   val isInstantApp by lazy {

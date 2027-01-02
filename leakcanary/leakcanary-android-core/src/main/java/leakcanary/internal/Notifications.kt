@@ -36,6 +36,7 @@ internal object Notifications {
   // See https://github.com/square/leakcanary/issues/1197
   // TV devices can't show notifications.
   // Watch devices: not sure, but probably not a good idea anyway?
+  // Android Automotive devices: not a good idea either, see https://github.com/square/leakcanary/issues/2740
   val canShowNotification: Boolean
     get() {
       if (InternalLeakCanary.formFactor != MOBILE) {
